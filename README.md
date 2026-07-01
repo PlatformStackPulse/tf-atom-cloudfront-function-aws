@@ -1,30 +1,21 @@
-# Terraform Module Template
+# tf-atom-cloudfront-function-aws
 
-<!-- Badges: Update REPO_OWNER/REPO_NAME after creating from template -->
-[![CI](https://github.com/PlatformStackPulse/terraform-atom-molecule-module-template/actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
-[![Release](https://github.com/PlatformStackPulse/terraform-atom-molecule-module-template/actions/workflows/auto-release.yml/badge.svg)](../../actions/workflows/auto-release.yml)
-[![CodeQL](https://github.com/PlatformStackPulse/terraform-atom-molecule-module-template/actions/workflows/codeql.yml/badge.svg)](../../actions/workflows/codeql.yml)
-[![Changelog](https://github.com/PlatformStackPulse/terraform-atom-molecule-module-template/actions/workflows/changelog.yml/badge.svg)](../../actions/workflows/changelog.yml)
-![Latest Release](https://img.shields.io/github/v/release/PlatformStackPulse/terraform-atom-molecule-module-template?label=latest%20release&sort=semver)
-![Terraform](https://img.shields.io/badge/terraform-%3E%3D1.6.0-blue?logo=terraform)
-![License](https://img.shields.io/github/license/PlatformStackPulse/terraform-atom-molecule-module-template)
+[![CI](https://github.com/PlatformStackPulse/tf-atom-cloudfront-function-aws/actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+[![Release](https://github.com/PlatformStackPulse/tf-atom-cloudfront-function-aws/actions/workflows/auto-release.yml/badge.svg)](../../actions/workflows/auto-release.yml)
+![Terraform](https://img.shields.io/badge/terraform-%3E%3D1.11.3-blue?logo=terraform)
+![License](https://img.shields.io/github/license/PlatformStackPulse/tf-atom-cloudfront-function-aws)
 
-A production-ready template for creating Terraform modules following the **one module per repository** best practice, with built-in CI/CD, security scanning, testing, documentation generation, and publishing to public registries.
+A single-purpose ("atom") Terraform module for provisioning an **AWS CloudFront function** and its associated resources. It uses the [tf-label](https://github.com/PlatformStackPulse/tf-label) context module for consistent, organization-wide naming and tagging.
 
 ## Features
 
-- **One Module Per Repo** — Module lives at the root; no nested `modules/` directory
-- **Registry Publishing** — Auto-publish to Terraform Registry, Artifactory, or GitLab on release
-- **Native Terraform Testing** — `terraform test` with mock providers (no external tools)
-- **Security Scanning** — Trivy IaC scanning for HIGH/CRITICAL vulnerabilities
-- **Linting** — TFLint with AWS ruleset (preset "all")
-- **Auto Documentation** — terraform-docs generates README sections on every commit
-- **GitHub Actions CI/CD** — Workflows for the full module lifecycle
-- **Auto Release** — CI passes on main → auto-tag → GitHub Release created
-- **Pre-Commit Hooks** — Format, validate, lint, docs, and security on every commit
-- **Conventional Commits** — Enforced commit message format
-- **Semantic Versioning** — Automated version management and releases
-- **DevContainer** — VS Code remote development ready
+- **Atom module** — one module per repository; lives at the repo root with no nested `modules/` directory
+- **tf-label naming & tagging** — standard `namespace`/`stage`/`name` labeling and merged tags via the embedded `module.this` context
+- **`enabled` toggle** — set `enabled = false` to provision nothing (feature-flag / conditional-creation friendly)
+- **AWS provider `>= 5.0.0`, Terraform `>= 1.11.3`** — pinned version constraints for reproducible plans
+- **Native `terraform test` unit tests** — mock-provider unit tests run in CI (no AWS credentials required)
+- **Security-scanned & linted** — Trivy IaC scanning (HIGH/CRITICAL) and TFLint with the AWS ruleset in CI
+- **Auto-published releases** — CI green on `main` → semver auto-tag → GitHub Release
 
 ## CI Pipeline
 
@@ -77,15 +68,14 @@ See [TEMPLATE_GUIDE.md](TEMPLATE_GUIDE.md) for detailed instructions.
 
 ## Usage
 
-### From GitHub
-
 ```hcl
-module "this" {
-  source = "github.com/PlatformStackPulse/terraform-aws-my-module?ref=v1.0.0"
+module "cloudfront_function" {
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-cloudfront-function-aws.git?ref=v1.0.0"
 
-  name        = "my-resource"
-  environment = "dev"
-  namespace   = "myorg"
+  # tf-label naming / tagging context (required to produce a meaningful id)
+  namespace = "eg"
+  stage     = "prod"
+  name      = "rewrite"
 
   tags = {
     Project = "example"
@@ -94,21 +84,16 @@ module "this" {
 }
 ```
 
-### From Terraform Registry
+To provision nothing (e.g. behind a feature flag), set `enabled = false`:
 
 ```hcl
-module "this" {
-  source  = "PlatformStackPulse/my-module/aws"
-  version = "~> 1.0"
+module "cloudfront_function" {
+  source  = "git::https://github.com/PlatformStackPulse/tf-atom-cloudfront-function-aws.git?ref=v1.0.0"
+  enabled = false
 
-  name        = "my-resource"
-  environment = "dev"
-  namespace   = "myorg"
-
-  tags = {
-    Project = "example"
-    Owner   = "platform-engineering"
-  }
+  namespace = "eg"
+  stage     = "prod"
+  name      = "rewrite"
 }
 ```
 
@@ -312,6 +297,27 @@ No resources.
 |------|-------------|
 | <a name="output_enabled"></a> [enabled](#output\_enabled) | Whether the module is enabled. |
 <!-- END_TF_DOCS -->
+
+## Tests
+
+Unit tests use Terraform's native test framework with a **mock AWS provider**, so they run
+in CI with no AWS credentials and create no real resources.
+
+```bash
+# Unit tests (mock provider, no AWS calls)
+terraform init -backend=false
+terraform test -test-directory=tests/unit
+
+# Or via the Makefile
+make test-unit
+```
+
+- `tests/unit/main_test.tftest.hcl`
+  - `creates_when_enabled` — plans with the default context and asserts `output.enabled == true`.
+  - `disabled_creates_nothing` — plans with `enabled = false` and asserts `output.enabled == false`.
+
+Integration tests (`tests/integration/`) run against a real AWS account and are opt-in; they
+require valid credentials and may incur cost.
 
 ## Learning Materials
 
