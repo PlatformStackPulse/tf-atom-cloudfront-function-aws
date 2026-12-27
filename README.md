@@ -74,7 +74,7 @@ See [TEMPLATE_GUIDE.md](TEMPLATE_GUIDE.md) for detailed instructions.
 
 ```hcl
 module "cloudfront_function" {
-  source = "git::https://github.com/PlatformStackPulse/tf-atom-cloudfront-function-aws.git?ref=v1.0.0"
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-cloudfront-function-aws.git?ref=v1.1.0"
 
   # tf-label naming / tagging context (required to produce a meaningful id)
   namespace = "eg"
@@ -92,7 +92,7 @@ To provision nothing (e.g. behind a feature flag), set `enabled = false`:
 
 ```hcl
 module "cloudfront_function" {
-  source  = "git::https://github.com/PlatformStackPulse/tf-atom-cloudfront-function-aws.git?ref=v1.0.0"
+  source  = "git::https://github.com/PlatformStackPulse/tf-atom-cloudfront-function-aws.git?ref=v1.1.0"
   enabled = false
 
   namespace = "eg"
